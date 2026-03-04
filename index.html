@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>가치있는미래교육연구소 - 스마트 라면 타이머</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@400;600;800&display=swap');
+        body { font-family: 'Pretendard', sans-serif; background-color: #f8fafc; }
+        .timer-animate { transition: all 0.3s ease; }
+        .active-step { border-left: 5px solid #ef4444; background-color: #fef2f2; }
+    </style>
+</head>
+<body class="h-screen overflow-hidden">
+    <div class="flex h-full">
+        <!-- 왼쪽: 선택창 -->
+        <aside class="w-1/3 bg-white border-r border-slate-200 p-6 overflow-y-auto">
+            <div class="mb-8">
+                <h1 class="text-2xl font-black text-red-600 mb-1">🍜 RAMEN MASTER</h1>
+                <p class="text-xs text-slate-500">개발자: 가치있는미래교육연구소 대표 김병찬</p>
+            </div>
+
+            <div class="space-y-6">
+                <!-- 언어 선택 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">🌐 언어 / Language</label>
+                    <select id="langSelect" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-red-500 outline-none">
+                        <option value="ko-KR">한국어</option>
+                        <option value="en-US">English</option>
+                        <option value="ja-JP">日本語</option>
+                        <option value="zh-CN">中文 (简体)</option>
+                        <option value="es-ES">Español</option>
+                        <option value="de-DE">Deutsch</option>
+                        <option value="vi-VN">Tiếng Việt</option>
+                    </select>
+                </div>
+
+                <!-- 가열 기구 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2" id="labelStove">🔥 가열 기구</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="setStove('induction')" id="btnInduction" class="p-3 border-2 border-red-500 bg-red-50 text-red-700 rounded-xl font-bold">인덕션</button>
+                        <button onclick="setStove('gas')" id="btnGas" class="p-3 border-2 border-slate-200 text-slate-500 rounded-xl font-bold">가스레인지</button>
+                    </div>
+                </div>
+
+                <!-- 라면 종류 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2" id="labelRamen">🍜 라면 종류</label>
+                    <select id="ramenSelect" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none">
+                        <option value="270">일반 라면 (4분 30초)</option>
+                        <option value="300">굵은 면 (5분)</option>
+                        <option value="180">얇은 면 (3분)</option>
+                        <option value="240">짬뽕 라면 (4분)</option>
+                    </select>
+                </div>
+
+                <!-- 토핑 및 계란 -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2" id="labelTopping">🥬 토핑 및 계란</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center p-3 bg-slate-50 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="topRice" class="w-5 h-5 accent-red-500">
+                            <span class="ml-3 text-sm font-medium" id="txtRice">떡국떡 추가</span>
+                        </label>
+                        <label class="flex items-center p-3 bg-slate-50 rounded-xl cursor-pointer">
+                            <input type="checkbox" id="topOnion" class="w-5 h-5 accent-red-500">
+                            <span class="ml-3 text-sm font-medium" id="txtOnion">파 / 치즈 추가</span>
+                        </label>
+                        <div class="p-3 bg-slate-50 rounded-xl">
+                            <span class="text-sm font-medium mb-2 block" id="txtEgg">계란 선택</span>
+                            <select id="eggSelect" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                <option value="none">넣지 않음</option>
+                                <option value="soft">반숙 (1분 전 투입)</option>
+                                <option value="hard">완숙 (2분 전 투입)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="createRecipe()" class="w-full py-4 bg-slate-900 text-white rounded-2xl font-black text-lg hover:bg-black transition-colors" id="btnCreate">레시피 생성</button>
+            </div>
+        </aside>
+
+        <!-- 오른쪽: 타이머 및 현황 -->
+        <main class="flex-1 p-10 flex flex-col items-center justify-center relative bg-slate-50">
+            <div id="recipeDisplay" class="w-full max-w-2xl bg-white rounded-[3rem] shadow-2xl shadow-slate-200 p-12 text-center border border-white">
+                <div id="stepIndicator" class="text-red-500 font-extrabold tracking-widest text-sm mb-4 uppercase">WAITING...</div>
+                <h2 id="stepTitle" class="text-3xl font-black text-slate-800 mb-8">옵션을 선택하고 레시피를 생성하세요</h2>
+                
+                <div class="relative inline-block mb-10">
+                    <div id="timerCircle" class="text-8xl font-black text-slate-900 tabular-nums">00:00</div>
+                    <div id="progressRing" class="absolute -inset-4 border-4 border-slate-100 rounded-full"></div>
+                </div>
+
+                <div class="flex flex-col gap-3 w-full max-w-sm mx-auto">
+                    <button id="btnStartStep" onclick="startTimer()" class="hidden py-5 bg-red-500 text-white rounded-2xl font-black text-xl shadow-lg shadow-red-200 hover:scale-105 transition-transform">단계 시작 START</button>
+                    <button id="btnNextStep" onclick="skipToNext()" class="hidden py-4 bg-slate-200 text-slate-600 rounded-2xl font-bold hover:bg-slate-300 transition-colors">다음 단계 SKIP</button>
+                </div>
+            </div>
+
+            <!-- 하단 안내 문구 -->
+            <div id="ttsStatus" class="mt-8 text-slate-400 text-sm italic font-medium"></div>
+        </main>
+    </div>
+
+    <script>
+        // 다국어 데이터
+        const langData = {
+            'ko-KR': {
+                induction: '인덕션', gas: '가스레인지', stove: '🔥 가열 기구', ramen: '🍜 라면 종류', topping: '🥬 토핑 및 계란',
+                rice: '떡국떡 추가', onion: '파 / 치즈 추가', egg: '계란 선택', create: '레시피 생성',
+                none: '넣지 않음', soft: '반숙 (1분 전)', hard: '완숙 (2분 전)',
+                ramenOpts: ['일반 라면 (4분 30초)', '굵은 면 (5분)', '얇은 면 (3분)', '짬뽕 라면 (4분)'],
+                boilStep: '물 끓이기 💧', cookStep: '면과 스프 넣기 🍜', riceStep: '떡 넣기 ⚪', eggStep: '계란 넣기 🥚', 
+                onionStep: '파와 치즈 넣기 🧀', endStep: '조리 완료! 맛있게 드세요 😋',
+                ready: '단계 시작 버튼을 누르세요', start: '단계 시작 START', next: '다음 단계 SKIP',
+                status: '음성 안내 진행 중...'
+            },
+            'en-US': {
+                induction: 'Induction', gas: 'Gas Stove', stove: '🔥 Heating Method', ramen: '🍜 Ramen Type', topping: '🥬 Toppings & Egg',
+                rice: 'Add Rice Cake', onion: 'Add Green Onion/Cheese', egg: 'Egg Option', create: 'Create Recipe',
+                none: 'None', soft: 'Soft Boiled (1m left)', hard: 'Hard Boiled (2m left)',
+                ramenOpts: ['Regular Ramen (4m 30s)', 'Thick Noodle (5m)', 'Thin Noodle (3m)', 'Jjamppong (4m)'],
+                boilStep: 'Boiling Water 💧', cookStep: 'Add Noodle & Soup 🍜', riceStep: 'Add Rice Cake ⚪', eggStep: 'Add Egg 🥚', 
+                onionStep: 'Add Onion & Cheese 🧀', endStep: 'Cooking Complete! Enjoy! 😋',
+                ready: 'Press the Start Step button', start: 'START STEP', next: 'SKIP TO NEXT',
+                status: 'Voice guidance in progress...'
+            },
+            'ja-JP': {
+                induction: 'IH', gas: 'ガスコンロ', stove: '🔥 加熱器具', ramen: '🍜 ラーメンの種類', topping: '🥬 トッピングと卵',
+                rice: 'トック(餅)追加', onion: 'ネギ/チーズ追加', egg: '卵の選択', create: 'レシピ作成',
+                none: '入れない', soft: '半熟 (1分前)', hard: '固茹で (2分前)',
+                ramenOpts: ['一般ラーメン (4分30秒)', '太麺 (5分)', '細麺 (3分)', 'ちゃんぽん (4分)'],
+                boilStep: 'お湯を沸かす 💧', cookStep: '麺とスープを入れる 🍜', riceStep: '餅を入れる ⚪', eggStep: '卵を入れる 🥚', 
+                onionStep: 'ネギとチーズを入れる 🧀', endStep: '調理 완료！召し上がれ 😋',
+                ready: '開始ボタンを押してください', start: 'ステップ開始 START', next: 'スキップ SKIP',
+                status: '音声案内中...'
+            },
+            'zh-CN': {
+                induction: '电磁炉', gas: '燃气灶', stove: '🔥 加热方式', ramen: '🍜 拉面类型', topping: '🥬 配料和蛋',
+                rice: '加年糕', onion: '加葱/芝士', egg: '鸡蛋选项', create: '生成食谱',
+                none: '不加', soft: '半熟 (剩1分钟)', hard: '全熟 (剩2分钟)',
+                ramenOpts: ['普通拉面 (4分30秒)', '粗面 (5分)', '细面 (3分)', '炒码面 (4分)'],
+                boilStep: '烧水 💧', cookStep: '放面和调料 🍜', riceStep: '放年糕 ⚪', eggStep: '放鸡蛋 🥚', 
+                onionStep: '放葱和芝士 🧀', endStep: '烹饪完成！请享用 😋',
+                ready: '请按开始按钮', start: '开始当前步骤 START', next: '跳过下一步 SKIP',
+                status: '语音播报中...'
+            },
+            'es-ES': {
+                induction: 'Inducción', gas: 'Estufa de Gas', stove: '🔥 Método de Calor', ramen: '🍜 Tipo de Ramen', topping: '🥬 Toppings y Huevo',
+                rice: 'Añadir Pastel de Arroz', onion: 'Cebolla/Queso', egg: 'Opción de Huevo', create: 'Crear Receta',
+                none: 'Ninguno', soft: 'Poco hecho (1m)', hard: 'Bien hecho (2m)',
+                ramenOpts: ['Ramen normal (4m 30s)', 'Fideos gruesos (5m)', 'Fideos finos (3m)', 'Jjamppong (4m)'],
+                boilStep: 'Hirviendo agua 💧', cookStep: 'Añadir Fideos y Sopa 🍜', riceStep: 'Añadir Pastel de Arroz ⚪', eggStep: 'Añadir Huevo 🥚', 
+                onionStep: 'Añadir Cebolla y Queso 🧀', endStep: '¡Cocina completa! ¡Disfruta! 😋',
+                ready: 'Presione el botón de inicio', start: 'INICIAR PASO START', next: 'SALTAR SIGUIENTE SKIP',
+                status: 'Guía de voz en curso...'
+            },
+            'de-DE': {
+                induction: 'Induktion', gas: 'Gasherd', stove: '🔥 Heizmethode', ramen: '🍜 Ramen-Typ', topping: '🥬 Toppings & Ei',
+                rice: 'Reiskuchen hinzufügen', onion: 'Zwiebel/Käse', egg: 'Ei-Option', create: 'Rezept erstellen',
+                none: 'Keines', soft: 'Weich (1 Min. übrig)', hard: 'Hart (2 Min. übrig)',
+                ramenOpts: ['Normales Ramen (4m 30s)', 'Dicke Nudeln (5m)', 'Dünne Nudeln (3m)', 'Jjamppong (4m)'],
+                boilStep: 'Wasser kochen 💧', cookStep: 'Nudeln & Suppe 🍜', riceStep: 'Reiskuchen ⚪', eggStep: 'Ei hinzufügen 🥚', 
+                onionStep: 'Zwiebel & Käse 🧀', endStep: 'Fertig! Guten Appetit! 😋',
+                ready: 'Starttaste drücken', start: 'SCHRITT STARTEN START', next: 'ÜBERSPRINGEN SKIP',
+                status: 'Sprachführung läuft...'
+            },
+            'vi-VN': {
+                induction: 'Bếp từ', gas: 'Bếp ga', stove: '🔥 Phương pháp nhiệt', ramen: '🍜 Loại mì', topping: '🥬 Topping & Trứng',
+                rice: 'Thêm bánh gạo', onion: 'Hành/Phô mai', egg: 'Tùy chọn trứng', create: 'Tạo công thức',
+                none: 'Không', soft: 'Lòng đào (còn 1p)', hard: 'Chín (còn 2p)',
+                ramenOpts: ['Mì thường (4p 30s)', 'Mì sợi to (5p)', 'Mì sợi nhỏ (3p)', 'Mì cay (4p)'],
+                boilStep: 'Đun sôi nước 💧', cookStep: 'Cho mì và súp 🍜', riceStep: 'Cho bánh gạo ⚪', eggStep: 'Cho trứng 🥚', 
+                onionStep: 'Cho hành và phô mai 🧀', endStep: 'Nấu xong! Chúc ngon miệng! 😋',
+                ready: 'Nhấn nút bắt đầu', start: 'BẮT ĐẦU START', next: 'BỎ QUA SKIP',
+                status: 'Đang hướng dẫn bằng giọng nói...'
+            }
+        };
+
+        let currentStove = 'induction';
+        let steps = [];
+        let currentStepIdx = 0;
+        let timer = null;
+        let timeLeft = 0;
+
+        // UI 언어 업데이트
+        document.getElementById('langSelect').addEventListener('change', (e) => {
+            updateUI(e.target.value);
+            // 현재 진행 중인 스텝의 텍스트도 실시간으로 반영하기 위해 다시 그리기
+            if (steps.length > 0) {
+                const lang = e.target.value;
+                const d = langData[lang];
+                // 조리 완료 전이라면 버튼 텍스트 업데이트
+                if (currentStepIdx < steps.length - 1) {
+                    document.getElementById('btnStartStep').innerText = d.start;
+                    document.getElementById('btnNextStep').innerText = d.next;
+                }
+            }
+        });
+
+        function updateUI(lang) {
+            const d = langData[lang];
+            document.getElementById('btnInduction').innerText = d.induction;
+            document.getElementById('btnGas').innerText = d.gas;
+            document.getElementById('labelStove').innerText = d.stove;
+            document.getElementById('labelRamen').innerText = d.ramen;
+            document.getElementById('labelTopping').innerText = d.topping;
+            document.getElementById('txtRice').innerText = d.rice;
+            document.getElementById('txtOnion').innerText = d.onion;
+            document.getElementById('txtEgg').innerText = d.egg;
+            document.getElementById('btnCreate').innerText = d.create;
+            
+            // 제어 버튼 텍스트 업데이트
+            document.getElementById('btnStartStep').innerText = d.start;
+            document.getElementById('btnNextStep').innerText = d.next;
+
+            // 라면 종류 옵션 텍스트 업데이트
+            const ramenSelect = document.getElementById('ramenSelect');
+            for(let i=0; i<ramenSelect.options.length; i++) {
+                ramenSelect.options[i].text = d.ramenOpts[i];
+            }
+
+            // 계란 옵션 텍스트 업데이트
+            const eggSelect = document.getElementById('eggSelect');
+            eggSelect.options[0].text = d.none;
+            eggSelect.options[1].text = d.soft;
+            eggSelect.options[2].text = d.hard;
+        }
+
+        function setStove(type) {
+            currentStove = type;
+            document.getElementById('btnInduction').className = type === 'induction' ? 'p-3 border-2 border-red-500 bg-red-50 text-red-700 rounded-xl font-bold' : 'p-3 border-2 border-slate-200 text-slate-500 rounded-xl font-bold';
+            document.getElementById('btnGas').className = type === 'gas' ? 'p-3 border-2 border-red-500 bg-red-50 text-red-700 rounded-xl font-bold' : 'p-3 border-2 border-slate-200 text-slate-500 rounded-xl font-bold';
+        }
+
+        function createRecipe() {
+            clearInterval(timer);
+            const lang = document.getElementById('langSelect').value;
+            const d = langData[lang];
+            const ramenTime = parseInt(document.getElementById('ramenSelect').value);
+            const eggType = document.getElementById('eggSelect').value;
+            const hasRice = document.getElementById('topRice').checked;
+            const hasOnion = document.getElementById('topOnion').checked;
+
+            steps = [];
+            currentStepIdx = 0;
+
+            // 1. 물 끓이기 (인덕션 3분, 가스 4분)
+            steps.push({ title: d.boilStep, time: currentStove === 'induction' ? 180 : 240 });
+
+            // 2. 조리 시간 계산 및 분할
+            let mainPhase = ramenTime;
+            if (eggType === 'hard') mainPhase -= 120;
+            else if (eggType === 'soft') mainPhase -= 60;
+            else if (hasOnion) mainPhase -= 30;
+
+            steps.push({ 
+                title: hasRice ? d.cookStep + ' + ' + d.riceStep : d.cookStep, 
+                time: mainPhase 
+            });
+
+            // 계란 투입
+            if (eggType === 'hard') {
+                steps.push({ title: d.eggStep, time: hasOnion ? 90 : 120 });
+            } else if (eggType === 'soft') {
+                steps.push({ title: d.eggStep, time: hasOnion ? 30 : 60 });
+            }
+
+            // 파/치즈 투입
+            if (hasOnion) {
+                steps.push({ title: d.onionStep, time: 30 });
+            }
+
+            // 종료
+            steps.push({ title: d.endStep, time: 0 });
+
+            showStep();
+        }
+
+        function showStep() {
+            const step = steps[currentStepIdx];
+            const lang = document.getElementById('langSelect').value;
+            const d = langData[lang];
+
+            document.getElementById('stepIndicator').innerText = `STEP ${currentStepIdx + 1} / ${steps.length}`;
+            document.getElementById('stepTitle').innerText = step.title;
+            updateTimerDisplay(step.time);
+
+            if (step.time > 0) {
+                document.getElementById('btnStartStep').style.display = 'block';
+                document.getElementById('btnNextStep').style.display = 'block';
+                document.getElementById('btnStartStep').innerText = d.start;
+                document.getElementById('btnNextStep').innerText = d.next;
+            } else {
+                document.getElementById('btnStartStep').style.display = 'none';
+                document.getElementById('btnNextStep').style.display = 'none';
+                speak(step.title);
+            }
+        }
+
+        function startTimer() {
+            const step = steps[currentStepIdx];
+            timeLeft = step.time;
+            
+            document.getElementById('btnStartStep').style.display = 'none';
+            speak(step.title);
+
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    currentStepIdx++;
+                    if (currentStepIdx < steps.length) showStep();
+                }
+            }, 1000);
+        }
+
+        function skipToNext() {
+            clearInterval(timer);
+            currentStepIdx++;
+            if (currentStepIdx < steps.length) showStep();
+        }
+
+        function updateTimerDisplay(s) {
+            const min = Math.floor(s / 60);
+            const sec = s % 60;
+            document.getElementById('timerCircle').innerText = `${min.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`;
+        }
+
+        function speak(text) {
+            const cleanText = text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/[^\w\sㄱ-힣]/g, '');
+            const lang = document.getElementById('langSelect').value;
+            const d = langData[lang];
+
+            if ('speechSynthesis' in window) {
+                const msg = new SpeechSynthesisUtterance();
+                msg.text = cleanText;
+                msg.lang = lang;
+                msg.rate = 1.0;
+                
+                document.getElementById('ttsStatus').innerText = d.status;
+                msg.onend = () => document.getElementById('ttsStatus').innerText = '';
+                
+                window.speechSynthesis.cancel();
+                window.speechSynthesis.speak(msg);
+            }
+        }
+    </script>
+</body>
+</html>
